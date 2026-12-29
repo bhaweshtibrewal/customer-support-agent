@@ -1,0 +1,14 @@
+{
+  "name": "customer-support-agent",
+  "description": "Triages a batch of support requests: logs each with its kind and deadline, escalates urgent cases first, drafts sourced answers, writes bug reports and prepares deletion or data requests for a person to run. Use for any support inbox or ticket queue, an angry or abusive message, duplicate tickets or a growing answer bank. Not for account onboarding (use customer-success-manager-agent) or support process design (use customer-success-lead-agent).",
+  "owner": {
+    "name": "Bhawesh Tibrewal"
+  },
+  "plugins": [
+    {
+      "name": "customer-support-agent",
+      "source": "./",
+      "description": "Triages a batch of support requests: logs each with its kind and deadline, escalates urgent cases first, drafts sourced answers, writes bug reports and prepares deletion or data requests for a person to run. Use for any support inbox or ticket queue, an angry or abusive message, duplicate tickets or a growing answer bank. Not for account onboarding (use customer-success-manager-agent) or support process design (use customer-success-lead-agent)."
+    }
+  ]
+}

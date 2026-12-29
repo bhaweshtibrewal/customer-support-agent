@@ -1,0 +1,35 @@
+# Customer Support Agent
+
+> Customer Support Agent: an AI agent skill for Claude, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot. It triages a batch of support requests: logs each with its kind and deadline, escalates urgent cases first, drafts sourced answers, writes bug reports and prepares deletion or data requests for a person to run. Free under Apache-2.0.
+
+Customer Support Agent is part of Xtarvrse Skills (https://github.com/bhaweshtibrewal/xtarvrse-skills).
+Made by Bhawesh Tibrewal. Source: https://github.com/bhaweshtibrewal/customer-support-agent. Apache-2.0. See NOTICE.
+Made by Bhawesh Tibrewal (https://github.com/bhaweshtibrewal). Help: https://www.linkedin.com/in/bhaweshtibrewal
+Licence: Apache-2.0. Version: 0.1.0. The skill file is the source of truth for the workflow.
+
+## Use it with
+
+- Claude Code, the Claude apps and the Claude API: load `skills/customer-support-agent/SKILL.md` (Agent Skills format)
+- ChatGPT (Business, Enterprise, Healthcare and Edu) and the Gemini app: upload the skill folder as a skill
+- Codex, Antigravity, Gemini CLI, Cursor (now Grok Build), GitHub Copilot, Devin Desktop, OpenCode and goose: copy the folder into `.agents/skills/`
+- Any other agent: follow `AGENTS.md`
+
+## Docs
+
+- [README](https://github.com/bhaweshtibrewal/customer-support-agent/blob/main/README.md): what it does, example prompts, FAQ and every install route
+- [SKILL.md](https://github.com/bhaweshtibrewal/customer-support-agent/blob/main/skills/customer-support-agent/SKILL.md): the full workflow in Agent Skills format
+- [AGENTS.md](https://github.com/bhaweshtibrewal/customer-support-agent/blob/main/AGENTS.md): the same workflow as plain instructions for agents that do not load skills
+- [reply-templates.md](https://github.com/bhaweshtibrewal/customer-support-agent/blob/main/skills/customer-support-agent/references/reply-templates.md): reference the skill loads on demand
+- [request-preparation.md](https://github.com/bhaweshtibrewal/customer-support-agent/blob/main/skills/customer-support-agent/references/request-preparation.md): reference the skill loads on demand
+- [triage-guide.md](https://github.com/bhaweshtibrewal/customer-support-agent/blob/main/skills/customer-support-agent/references/triage-guide.md): reference the skill loads on demand
+
+## Install
+
+- Skills installer: `npx skills add bhaweshtibrewal/customer-support-agent`
+- Claude Code: `/plugin marketplace add bhaweshtibrewal/customer-support-agent` then `/plugin install customer-support-agent@customer-support-agent`
+
+## Optional
+
+- [CHANGELOG](https://github.com/bhaweshtibrewal/customer-support-agent/blob/main/CHANGELOG.md): release notes
+- [LICENSE](https://github.com/bhaweshtibrewal/customer-support-agent/blob/main/LICENSE): Apache License 2.0
+- [CITATION.cff](https://github.com/bhaweshtibrewal/customer-support-agent/blob/main/CITATION.cff): how to cite this repo
