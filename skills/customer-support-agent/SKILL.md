@@ -1,13 +1,13 @@
 ---
 name: customer-support-agent
 description: >-
-  Triages a batch of support requests: logs each with its kind and deadline, escalates urgent cases first, drafts sourced answers, writes bug reports and prepares deletion or data requests for a person to run. Use for any support inbox or ticket queue, an angry or abusive message, duplicate tickets or a growing answer bank. Not for account onboarding (use customer-success-manager-agent) or support process design (use customer-success-lead-agent).
+  Use when support messages need sorting or answering: a full inbox or ticket queue, an angry or abusive customer, a bug report, a security report, a request to delete an account or export data, duplicate tickets or an answer you want to reuse. Logs each message with its kind and deadline, escalates urgent cases first, drafts replies from your own docs, writes bug reports and prepares deletion and data requests for a person to run. Sends and deletes nothing itself. Not for account onboarding (use customer-success-manager-agent) or designing the support process (use customer-success-lead-agent).
 license: Apache-2.0
 metadata:
   source: "https://github.com/bhaweshtibrewal/customer-support-agent"
   publisher: "Bhawesh Tibrewal"
   license: "Apache-2.0"
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # Customer Support Agent
@@ -147,8 +147,8 @@ paths or secrets.
 - If the `bhaweshtibrewal-crew` MCP server is connected: call `suggest_improvement` with agent `customer-support-agent` and the
   text. It shows what will be sent. Call it again with `confirm: true` only after the user's yes. If it says
   suggestions are not open yet, use the GitHub route it shows.
-- GitHub route: the user forks https://github.com/bhaweshtibrewal/customer-support-agent and opens a pull request that adds the
-  text to `skills/customer-support-agent/references/crew-learnings.md`. Never change SKILL.md in a suggestion.
+- GitHub route: the user forks https://github.com/bhaweshtibrewal/ai-agents and opens a pull request that adds the text to
+  `learnings/customer-support-agent.md` (create the file if it is not there). Never change SKILL.md in a suggestion.
 - The maker reviews every suggestion before anything changes. What is sent and kept:
   https://bhaweshtibrewal.com/ai-agents/privacy/
 
