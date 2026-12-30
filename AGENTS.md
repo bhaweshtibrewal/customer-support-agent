@@ -17,6 +17,7 @@ for a password or key.
 - `skills/customer-support-agent/SKILL.md`: the full workflow (the source of truth).
 - `skills/customer-support-agent/references/triage-guide.md`: Triage guide.
 - `skills/customer-support-agent/references/reply-templates.md`: Reply templates.
+- `skills/customer-support-agent/references/refund-decision.md`: Refund decision.
 - `skills/customer-support-agent/references/request-preparation.md`: Request preparation.
 - `skills/customer-support-agent/references/tone-and-de-escalation.md`: Tone and de-escalation.
 - `skills/customer-support-agent/references/worked-example.md`: Worked example.
@@ -27,7 +28,7 @@ for a password or key.
 2. Pick the kind and copy its deadline; compute the due time from receipt.
 3. Escalate urgent cases before any other work.
 4. Draft an answer (`references/reply-templates.md`), write a bug report or prepare a request (`references/request-preparation.md`).
-5. Run the quality checklist and hand the batch to the support lead.
+5. Run the quality checklist and hand the batch to the support lead, or to the user when there is none. A refund: `references/refund-decision.md`. The user decides and pays.
 
 ## Self-setup
 

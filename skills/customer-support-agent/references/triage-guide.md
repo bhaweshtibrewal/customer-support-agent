@@ -13,7 +13,8 @@
 | complains about content or misuse of the service | Content complaint | set by the terms; some kinds are urgent |
 | reports a vulnerability | Security report | set by the security contact page |
 | comes from a court, police or regulator | Official order | straight to legal |
-| asks about price, plan, refund or discount | Commercial | a person replies; route to sales or billing |
+| asks for money back or says a charge is wrong | Refund | first reply the same day; the user decides (`refund-decision.md`) |
+| asks about price, plan or discount | Commercial | answer from the price page; anything else goes to the user |
 | suggests something new | Feedback | log it for the weekly digest |
 
 ## Ticket fields

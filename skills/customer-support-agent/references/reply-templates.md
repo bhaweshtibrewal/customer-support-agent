@@ -22,11 +22,23 @@ All replies are drafts. A person approves and sends each one.
 >
 > <sender, with the role your policy names>
 
-## Pricing or refund question
+## Refund request
 
-> Hi <first name>, thanks for asking. <Name or role> will reply to you on that directly.
+The decision and all replies are in `refund-decision.md`. The first reply names the problem, the next step and the time
+the user gave:
+
+> Hi <first name>, <the problem in their words>. I am sorry about that. I have your refund request and I am checking it
+> against our refund policy. I will write to you here by <the time the user gave>.
 >
 > <sender>
+
+## Pricing question
+
+> Hi <first name>, <the answer from the public price page>. The details are here: <price page link>.
+>
+> <sender>
+
+Not on the price page? Say when you will write again and ask the user.
 
 ## Pasted secret
 
@@ -49,4 +61,4 @@ Workaround given:
 
 - Answer first, then the link, then the next step.
 - No jargon without a short explanation.
-- No promises of fixes, dates or features.
+- No promises of fixes, refunds, dates or features. The one time you may name is when you will write again.

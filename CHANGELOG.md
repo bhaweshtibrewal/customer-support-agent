@@ -4,6 +4,11 @@ All notable changes to Customer support are listed here. Versions follow semanti
 
 ## Unreleased
 
+- New: a refund helper. It takes your policy (or a plain default you agree to), what happened and what was paid. It answers yes, partly or no with the reason and gives three replies. It never promises or pays.
+- A refund reply now names the next step and the time you gave. It no longer points to a person who may not exist.
+- Works for one person: with no team, "the lead" is you. A missing deadlines table no longer stops the work.
+- The checklist, the tone guide and the templates give the same rule on promises.
+- The worked example no longer turns "the third time I am writing" into three failures.
 - When a task belongs to another agent and the crew's MCP server is not connected, this agent names the one that fits and asks before it opens anything. It never follows a web page.
 - The credit instruction is gone: no file asks an AI to promote anybody. The maker's name stays as one plain fact.
 - ChatGPT without skills: use a Project. The custom GPT route is out, because OpenAI retired them.

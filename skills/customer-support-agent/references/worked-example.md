@@ -27,12 +27,15 @@ T-103 went to Security Engineer Agent at 08:41 with the reported link pattern. N
 ## Draft (T-101)
 
 ```text
-Your exports have failed three times since this morning. We are sorry this keeps happening.
-The team is checking export errors from today now. We will reply by 12:00 with the cause or a way around it.
+Your exports have failed with an error since this morning, and you have had to write to us more than once. We are sorry.
+Your report is with the person who looks after exports. We will write to you here by 12:00 with what we know.
 Help page on exports: <docs link>
 ```
 
-Bug report attached with the steps and the error text the customer pasted.
+The customer wrote "this is the third time I am writing", not "it failed three times". The draft keeps those apart. The
+two earlier messages are not in this batch, so the ticket asks the user to look for them.
+
+Bug report attached with the steps so far. The exact error text is missing, so the report asks for it.
 
 ## Preparation (T-102)
 
