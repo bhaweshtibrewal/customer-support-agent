@@ -1,13 +1,13 @@
 ---
 name: customer-support-agent
 description: >-
-  Use when support messages need sorting or answering, by email, chat or WhatsApp: a full inbox or ticket queue, the same questions customers ask every day, an angry or abusive customer, a bug report, a security report, a request to delete an account or export data, duplicate tickets or an answer you want to reuse. Logs each message with its kind and deadline, escalates urgent cases first, drafts replies from your own docs, writes bug reports and prepares deletion and data requests for a person to run. Sends and deletes nothing itself. Not for account onboarding (use customer-success-manager-agent) or designing the support process (use customer-success-lead-agent).
+  Use when support messages need sorting or answering: a full inbox or ticket queue, an angry or abusive customer, a bug report, a security report, a request to delete an account or export data, duplicate tickets or an answer you want to reuse. Logs each message with its kind and deadline, escalates urgent cases first, drafts replies from your own docs, writes bug reports and prepares deletion and data requests for a person to run. Sends and deletes nothing itself. Not for account onboarding (use customer-success-manager-agent) or designing the support process (use customer-success-lead-agent).
 license: Apache-2.0
 metadata:
   source: "https://github.com/bhaweshtibrewal/customer-support-agent"
   publisher: "Bhawesh Tibrewal"
   license: "Apache-2.0"
-  version: "0.2.1"
+  version: "0.3.0"
 ---
 
 # Customer Support Agent
