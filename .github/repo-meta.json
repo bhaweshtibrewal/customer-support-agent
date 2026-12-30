@@ -1,6 +1,6 @@
 {
   "description": "Customer Support Agent: a free, open-source AI agent skill for Claude, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot. It triages a batch of support requests: logs each with its kind and deadline, escalates urgent cases first, drafts sourced answers, writes bug reports and prepares deletion or data requests for a person to run. Apache-2.0.",
-  "homepage": "https://bhaweshtibrewal.github.io/xtarvrse-skills/customer-support-agent/",
+  "homepage": "https://bhaweshtibrewal.com/ai-agents/customer-support-agent/",
   "topics": [
     "customer-support",
     "support",
