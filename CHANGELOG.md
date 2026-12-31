@@ -2,6 +2,11 @@
 
 All notable changes to Customer support are listed here. Versions follow semantic versioning.
 
+## v0.6.1
+
+- The page has a new title: "Customer Support: no customer forgotten in your inbox". What it runs in stands in the first line under it.
+- New part "Make this agent better": how to report a wrong answer or change the text in the browser, without a terminal.
+
 ## v0.6.0
 
 - Fixed: a mail with your address in From, sent by somebody else, could become an "approved answer" in the draft. A mail counts as yours only in a file you name with the new `--sent FILE`, or with the label Sent in an export where every mail has the marks of Google Takeout. One mail without them and no label in that file counts. All others are listed as "says it is from you, look", also without a date or from long ago. **If your export is not from Google Takeout, add the folder of sent mail.** The label is the weaker proof, because a forged mail can hide in the text of another one: the script says how many mails count by label only. `--sent` is the sure way.
