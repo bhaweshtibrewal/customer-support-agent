@@ -2,12 +2,12 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/header-dark.png">
-  <img src="assets/header-light.png" alt="Customer Support Agent: Triage requests by deadline and draft sourced answers. A free, open-source AI agent by Bhawesh Tibrewal." width="100%">
+  <img src="assets/header-light.png" alt="Customer Support Agent: See who still waits for your answer and get a draft for each one. A free, open-source AI agent by Bhawesh Tibrewal." width="100%">
 </picture>
 
 # Customer Support Agent: AI agent skill for Claude, ChatGPT and Gemini
 
-<h3>The support agent that spots the urgent message before it answers the loud one.</h3>
+<h3>See who still waits for your answer and get a draft for each one.</h3>
 
 Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
@@ -15,7 +15,7 @@ Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
 <h3><a href="#quick-install">Install</a> &nbsp;·&nbsp; <a href="https://github.com/bhaweshtibrewal/ai-agents">The whole AI crew</a></h3>
 
-<p><picture><source media="(max-width: 600px)" srcset="assets/demo-phone.svg"><img src="assets/demo.svg" alt="From the worked example: four messages in one inbox, then the same four sorted with the security report escalated first." width="100%"></picture></p>
+<p><picture><source media="(max-width: 600px)" srcset="assets/demo-phone.svg"><img src="assets/demo.svg" alt="From the invented worked example: she thinks she is on top of her mail, then the mailbox shows three people without an answer." width="100%"></picture></p>
 
 </div>
 
@@ -23,31 +23,31 @@ Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
 ## What it does
 
+<h3>Two customers, two numbers</h3>
+
+<img align="right" src="assets/row-1.svg" alt="Two customers, two numbers: quoted from the worked example" width="470">
+
+It finds where you gave different days or prices for one question and asks which one is true.
+
+<br clear="all">
+
+<h3>Dates that the law sets</h3>
+
+<img align="right" src="assets/row-2.svg" alt="Dates that the law sets: quoted from the worked example" width="470">
+
+A request to delete data gets its due date and a reply, ready for your yes.
+
+<br clear="all">
+
 <h3>Urgent goes first</h3>
 
-<img align="right" src="assets/row-1.svg" alt="Urgent goes first: quoted from the worked example" width="470">
+<img align="right" src="assets/row-3.svg" alt="Urgent goes first: quoted from the worked example" width="470">
 
-A quiet security report beats an angry bug report, and nobody replies to it until security has answered.
-
-<br clear="all">
-
-<h3>Replies that say what happens next</h3>
-
-<img align="right" src="assets/row-2.svg" alt="Replies that say what happens next: quoted from the worked example" width="470">
-
-Each draft names the problem, what the team is doing and when the customer hears back.
+A quiet security report beats an angry bug report.
 
 <br clear="all">
 
-<h3>Deletion requests wait for a person</h3>
-
-<img align="right" src="assets/row-3.svg" alt="Deletion requests wait for a person: quoted from the worked example" width="470">
-
-It prepares the identity check, the steps and the reply, then stops.
-
-<br clear="all">
-
-**What it won't do:** account onboarding (use the [Customer Success Manager Agent](https://github.com/bhaweshtibrewal/customer-success-manager-agent)) or designing the support process (use the [Customer Success Lead Agent](https://github.com/bhaweshtibrewal/customer-success-lead-agent)).
+**What it won't do:** account onboarding (use the [Customer Success Manager Agent](https://github.com/bhaweshtibrewal/customer-success-manager-agent)) or designing the support process of a team (use the [Customer Success Lead Agent](https://github.com/bhaweshtibrewal/customer-success-lead-agent)).
 
 <details>
 <summary><b>Everything it does, in full</b></summary>
