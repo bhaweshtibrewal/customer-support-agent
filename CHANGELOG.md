@@ -2,11 +2,13 @@
 
 All notable changes to Customer support are listed here. Versions follow semantic versioning.
 
-## Unreleased
+## v0.6.0
 
 - Fixed: a mail with your address in From, sent by somebody else, could become an "approved answer" in the draft. A mail counts as yours only in a file you name with the new `--sent FILE`, or with the label Sent in an export where every mail has the marks of Google Takeout. One mail without them and no label in that file counts. All others are listed as "says it is from you, look", also without a date or from long ago. **If your export is not from Google Takeout, add the folder of sent mail.** The label is the weaker proof, because a forged mail can hide in the text of another one: the script says how many mails count by label only. `--sent` is the sure way.
 - Fixed: a copied Message-ID could push a real mail out. A mail is a double only with the same id, sender and words. The number of doubles is printed.
 - Fixed: what stands behind the `?` or `#` of a link, for example a token for a new password, could be seen on the screen and in the saved answer. It is cut everywhere now at the first `?`, `#`, `;` or `&`, also when the link is broken over two lines. A password before its `@` is cut too. A long random part of the path is shown as `...`: put the full link back by hand. **Look into drafts you saved with an older version before you share them.**
+- The README, `SKILL.md` and `AGENTS.md` point to the whole AI crew without a number, so they stay true when an agent joins.
+- `tools/check_repo.py` is the crew's current copy.
 
 ## v0.5.1
 
