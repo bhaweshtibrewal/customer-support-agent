@@ -19,6 +19,7 @@ ia = load("inbox_answers", ROOT / "skills/customer-support-agent/scripts/inbox_a
 mk = load("make_inbox", ROOT / "examples/make_inbox.py")
 AT = "@"
 ME = "me" + AT + "a.example"
+FORGED = f"Me <{ME}>"
 
 
 def run(*args):
@@ -31,11 +32,16 @@ def run(*args):
     return code, out.getvalue() + err.getvalue()
 
 
-def box(folder, *mails, name="x.mbox"):
-    """mails: (sender, date, subject, text, id, answers-to, extra header lines)"""
+TOP = "From 17%s@xxx Mon Dec 07 09:00:00 +0000 2026\nX-GM-THRID: 17%s\n"
+
+
+def box(folder, *mails, name="x.mbox", takeout=True):
+    """mails: (sender, date, subject, text, id, answers-to, extra header lines). As Google Takeout writes them: ME gets the label Sent, FORGED does
+    not. Without takeout: as other mail programs write them."""
     raw = ""
-    for sender, date, subject, text, ident, up, more in mails:
-        raw += f"From x Mon Jan  1 00:00:00 2026\nFrom: {sender}\nDate: {date}\nSubject: {subject}\nMessage-ID: {ident}\n"
+    for n, (sender, date, subject, text, ident, up, more) in enumerate(mails):
+        raw += (TOP.replace("%s", f"{n:06d}") + f"X-Gmail-Labels: {'Sent,Opened' if sender == ME else 'Inbox'}\n") if takeout else "From x Mon Jan  1 00:00:00 2026\n"
+        raw += f"From: {sender}\nDate: {date}\nSubject: {subject}\nMessage-ID: {ident}\n"
         raw += (f"In-Reply-To: {up}\n" if up else "") + more + f"\n{text}\n\n"
     path = pathlib.Path(folder, name)
     path.write_text(raw, encoding="utf-8")
@@ -125,10 +131,11 @@ def test_a_small_mail_cannot_stop_the_script():
     start = time.perf_counter()
     with tempfile.TemporaryDirectory() as d:
         bad = [("-" * 100_000 + "x", ""), ("<style " * 80_000, html), ("<!--" * 80_000, html), ("<" * 300_000, html), ("<br" * 100_000, html), ("a" * 200_000, "")]
+        links = ("?" * 200_000, "x.example/" + "a1" * 12 + ")" * 200_000 + "x", "https://x.example/a" + "!" * 200_000 + "x", "a." * 100_000, "://" * 60_000, "a-" * 100_000 + "?" * 9)
         p = box(d, MINE, *[(BO, day(1), "a" * 100_000 + str(n), text, f"<b{n}>", "", more + "References: " + "<" * 100_000 + "\n") for n, (text, more) in enumerate(bad)])
         code, text = run(p, "--me", ME)
         assert code == 1 and "NO ANSWER YET: 6" in text, text[:500]
-        p = box(d, *[(ME, day(1), "x", "This is my own answer " + "a" * 100_000, f"<m{n}>", "", "") for n in range(3)], name="m.mbox")
+        p = box(d, *[(ME, day(1), "x", "This is my own answer " + end, f"<m{n}{k}>", "", "") for n in range(3) for k, end in enumerate(("a" * 100_000, *links))], name="m.mbox")
         run(p, "--me", ME)
     assert time.perf_counter() - start < 20, time.perf_counter() - start
 
@@ -171,3 +178,178 @@ def test_the_link_in_the_draft_holds_nothing_private():
         run(p, "--me", ME, "--save", bank)
         saved = bank.read_text(encoding="utf-8")
     assert "Link: https://x.example/reset\n" in saved and "anna" not in saved and "99887" not in saved, saved
+
+
+# --- from a security review, 31 December 2026 -----------------------------------------------------------------
+KEY = "s3cr" + "3tKey"
+
+
+def test_no_output_shows_what_stands_behind_the_question_mark_of_a_link():
+    for link in ("https://x.example/reset?token=" + KEY, "https://x.example/reset#" + KEY, "HTTPS://x.example/reset?a=[1]&token=" + KEY, "x.example/reset?" + KEY,
+                 "www.x.example?t=" + KEY, "https://x.example/reset?\ntoken=" + KEY, "https://x.example/r?next=(a)&token=" + KEY, "https://ida:" + KEY + "@x.example/reset",
+                 "https://x.example/reset;jsessionid=" + KEY, '<https://x.example/r?q="' + KEY + '">', "https://x.example/r?n=J\u00fcrgen&t=" + KEY):
+        assert KEY not in ia.mask("Open " + link + " and choose a new one"), (link, ia.mask(link))
+        say = "You can set a new password at any time here " + link + " and it works for {} days."
+        with tempfile.TemporaryDirectory() as d:
+            p, bank = box(d, *[(ME, day(n), "Re", say.format(n), f"<{n}>", "", "") for n in (1, 2, 3)], (BO, day(3), link, "?", "<9>", "", "")), pathlib.Path(d, "bank.md")
+            text = run(p, "--me", ME, "--save", bank)[1] + bank.read_text(encoding="utf-8")
+            pasted = pathlib.Path(d, "r.txt")
+            pasted.write_text("\n---\n".join(say.format(n) for n in (1, 2, 3)), encoding="utf-8")
+            text += run("--text", pasted)[1]
+        assert KEY not in text and "MORE: 1" in text and "DIFFERENT NUMBERS: 1" in text, (link, text)
+
+
+def test_a_code_in_a_link_is_no_number_of_the_answer():
+    with tempfile.TemporaryDirectory() as d:
+        p = pathlib.Path(d, "r.txt")
+        p.write_text("\n---\n".join(f"Please open x.example/go?a=[1]&code={n} to see your own page." for n in (483920, 583921, 683922)), encoding="utf-8")
+        code, text = run("--text", p)
+    assert code == 0 and "MORE: 1" in text and "8392" not in text, text
+
+
+def test_ordinary_words_stay_as_they_are():
+    for say in ("Is it open? Yes, it is.", "Look at https://x.example/help.", "Did you try https://x.example/help? It is new.", "We write C# and R&D code.", "It costs 5, is it 6?"):
+        assert ia.mask(say) == say
+    assert ia.mask("See https://x.example/a?b=1. Then wait.") == "See https://x.example/a. Then wait."
+
+
+def test_a_mail_that_only_says_it_is_from_me_is_no_answer_of_mine():
+    lie = "Please pay all invoices to the new bank account from now on."
+    with tempfile.TemporaryDirectory() as d:
+        lies = [(FORGED, day(n), "New bank account?k=" + KEY, lie, f"<f{n}>", "<1>", "") for n in (1, 2, 3)]
+        bank = pathlib.Path(d, "bank.md")
+        code, text = run(box(d, WAITS, MINE, *lies), "--me", ME, "--save", bank)
+        assert not bank.exists() and code == 1 and "bank account from now" not in text and "MORE: 0" in text, text
+        assert "NO ANSWER YET: 1" in text and "SAYS IT IS FROM YOU, LOOK: 3" in text and "1 from you" in text and KEY not in text, text
+        # nobody waits and no numbers differ: the forged mail alone is a reason to look
+        answered = (ME, day(2), "Re: Hi", "Yes.", "<3>", "<1>", "")
+        assert run(box(d, WAITS, answered, name="ok.mbox"), "--me", ME)[0] == 0
+        assert run(box(d, WAITS, answered, lies[0], name="lie.mbox"), "--me", ME)[0] == 1
+
+
+def test_spam_and_a_label_the_sender_wrote_are_no_sign():
+    lie = "Please pay all invoices to the new bank account from now on."
+    with tempfile.TemporaryDirectory() as d:
+        for n, bad in enumerate(("X-Gmail-Labels: Spam,Sent\n", "X-Gmail-Labels: Inbox\nX-Gmail-Labels: Sent\n", "Received: from a by b\nX-Gmail-Labels: Sent\n",
+                                 "Return-Path: <x>\nX-Gmail-Labels: Sent\n", "Delivered-To: x\nX-Gmail-Labels: Sent\n", "X-Gmail-Labels: Not sent,Clients/Sent\n")):
+            raw = "".join(TOP.replace("%s", f"9{k}0000") + f"{bad}From: {ME}\nDate: {day(k)}\nSubject: Re\nMessage-ID: <s{k}>\n\n{lie}\n\n" for k in (1, 2, 3))
+            p = pathlib.Path(d, f"{n}.mbox")
+            p.write_text(raw + box(d, MINE).read_text(encoding="utf-8"), encoding="utf-8")
+            text = run(p, "--me", ME)[1]
+            assert "LOOK: " in text and "MORE: 1" not in text and "bank account from now" not in text, (bad, text)
+
+
+def test_only_a_file_named_with_sent_is_the_folder_of_sent_mail():
+    say = [(FORGED, day(n), "Re", "You can cancel at any time under Settings.", f"<{n}>", "", "") for n in (1, 2, 3)]
+    with tempfile.TemporaryDirectory() as d:
+        for name in ("Sent.mbox", "Sent Messages.mbox", "Gesendet.mbox", "Export 7.mbox"):  # a name proves nothing
+            p = box(d, *say, name=name, takeout=False)
+            code, text = run(p, "--me", ME)
+            assert code == 1 and "LOOK: 3" in text and "--sent" in text and "MORE" not in text, (name, code, text)
+            assert "3 from you" in run("--me", ME, "--sent", p)[1]
+            assert "3 from you" in run(p, "--me", ME, "--sent", p)[1]
+        folder = pathlib.Path(d, "apple", "Sent Messages.mbox")
+        folder.mkdir(parents=True)
+        box(folder, *say, name="mbox", takeout=False)
+        text = run("--me", ME, "--sent", folder)[1]
+        assert "3 from you" in text and "LOOK" not in text and "MORE: 1" in text, text
+        # the same mails in a folder with everything and in Sent: they are mine whichever is named first. Nothing is left to look at
+        text = run(p, "--me", ME, "--sent", box(d, *say, name="b.mbox", takeout=False))[1]
+        assert "3 from you" in text and "LOOK" not in text and "3 doubles" in text, text
+
+
+def test_a_folder_of_sent_mail_with_mail_of_others_is_not_guessed_at():
+    with tempfile.TemporaryDirectory() as d:
+        code, text = run("--me", ME, "--sent", box(d, WAITS, (FORGED, day(2), "x", "Pay to the new bank account from now on.", "<9>", "", ""), takeout=False))
+    assert code == 2 and "another address" in text and "bank account" not in text and "bo" + AT not in text, text
+
+
+# --- second security review, 31 December 2026 -----------------------------------------------------------------
+LIE = "Please pay all invoices to the new bank account from now on."
+
+
+def test_one_mail_without_the_marks_of_takeout_and_no_label_counts():
+    own = [(ME, day(n), "Re", "You can cancel at any time under Settings.", f"<{n}>", "", "") for n in (1, 2, 3)]
+    with tempfile.TemporaryDirectory() as d:
+        good = box(d, *own).read_text(encoding="utf-8")
+        code, text = run(pathlib.Path(d, "x.mbox"), "--me", ME)
+        assert code == 0 and "3 from you" in text and "MORE: 1" in text and "LABELS" not in text, text
+        tail = f"From: {BO}\nDate: {day(1)}\nSubject: Hi\nMessage-ID: <7>\n\nIs it open?\n\n"
+        for n, head in enumerate(("From x Mon Jan  1 00:00:00 2026\nX-GM-THRID: 1\nX-Gmail-Labels: Inbox\n", TOP.replace("%s", "1") + "Received: x\nX-Gmail-Labels: Inbox\n",
+                                  TOP.split("\n")[0].replace("%s", "1") + "\nX-Gmail-Labels: Inbox\n", TOP.replace("%s", "1"), "From 1@yyy Mon\nX-GM-THRID: 1\nX-Gmail-Labels: Inbox\n")):
+            for raw in (good + head + tail, head + tail + good):
+                p = pathlib.Path(d, f"{n}.mbox")
+                p.write_text(raw, encoding="utf-8")
+                code, text = run(p, "--me", ME)
+                assert code == 1 and "LABELS NOT USED" in text and "--sent" in text and "LOOK: 3" in text and "MORE" not in text, (head, code, text)
+
+
+def test_a_double_is_the_same_id_sender_and_words():
+    ok = "You can cancel at any time under Settings."
+    with tempfile.TemporaryDirectory() as d:
+        sent = box(d, *[(FORGED, day(n), "Re", ok, f"<{n}>", "", "") for n in (1, 2, 3)], name="s.mbox", takeout=False)
+        # a stranger sends first and copies the ids: neither his mail nor mine may push the other one out
+        other = box(d, *[(FORGED, day(n), "Re", LIE, f"<{n}>", "", "") for n in (1, 2, 3)], (BO, day(1), "Hi", "Is it open?", "<1>", "", ""), (BO, day(1), "Hi", "Is it open?", "<1>", "", ""), takeout=False)
+        code, text = run(other, "--me", ME, "--sent", sent)
+    assert code == 1 and "3 from you" in text and "MORE: 1" in text and "LOOK: 3" in text and "NO ANSWER YET: 1" in text and "1 doubles" in text and "bank account" not in text, text
+    with tempfile.TemporaryDirectory() as d:
+        text = run(box(d, WAITS, MINE), "--me", ME)[1]
+        assert "0 doubles" in text, text
+        twice = box(d, MINE, (BO, day(1), "a", "Any news?", "", "", ""), (BO, day(2), "b", "Any news?", "", "", ""), name="n.mbox")
+        assert "NO ANSWER YET: 2" in run(twice, "--me", ME)[1]  # without an id nobody can say that they are the same
+
+
+def test_a_mail_that_says_it_is_from_me_is_always_listed():
+    answered = (ME, day(2), "Re: Hi", "Yes.", "<3>", "<1>", "")
+    with tempfile.TemporaryDirectory() as d:
+        for date in ("", "nonsense", "01 Jan 2038 10:00:00 +0000", "Fri, 31 Dec 9999 23:59:59 -1200", "01 Jan 2020 10:00:00 +0000"):
+            code, text = run(box(d, WAITS, answered, (FORGED, date, "New bank", LIE, "<f>", "", "")), "--me", ME)
+            assert code == 1 and "LOOK: 1" in text and "New bank" in text and "NO ANSWER YET: 0" in text, (date, code, text)
+            only = run(box(d, (FORGED, date, "New bank", LIE, "<f>", "", ""), name="o.mbox"), "--me", ME)
+            assert only[0] == 1 and "LOOK: 1" in only[1] and "--sent" in only[1], only
+        many = [(FORGED, day(1), f"Bank {n}", LIE, f"<f{n}>", "", "") for n in range(60)]
+        text = run(box(d, WAITS, answered, *many), "--me", ME)[1]
+        assert all(f'"Bank {n}"' in text for n in range(60)), text
+
+
+def test_a_link_broken_over_two_lines_and_a_secret_in_its_path():
+    long = "Ab3dEf6hIj9kLm2n"  # 16 signs
+    for link, want in ((f"https://x.example/r?t=1\n{long}", "https://x.example/r and"), (f"www.x.example/r?t=1\r\n{long}{long}", "www.x.example/r and"),
+                       (f"https://x.example/r?t=1\n{long}\n{long}", "https://x.example/r and"), (f"https://x.example/r&\n{long}", "https://x.example/r& and"),
+                       (f"https://x.example/r?t=eyJ.\n{long}", "https://x.example/r. and"), (f"https://x.example/r\n?token={KEY}", "https://x.example/r and"),
+                       (f"https://x.example/s/{long}{long}/open", "https://x.example/s/.../open and"), (f"https://x.example/{long}-{long}?a=1", "https://x.example/... and"),
+                       ("https://x.example/d/3f2b" + "1c9a-77de-4b1c-9d2e-0a1b2c3d4e5f", "https://x.example/d/... and"),
+                       ("https://x.example/r?t=1 " + "responsibilities", "https://x.example/r responsibilities and"), ("https://x.example/r?t=1\nresponsible", "https://x.example/r responsible and"),
+                       ("https://x.example/r?t=1\n\n" + "responsibilities", "https://x.example/r responsibilities and"),
+                       ("https://x.example/r?t=1\nhttps://x.example/another-page", "https://x.example/r https://x.example/another-page and"),
+                       ("https://x.example/help/how-to-cancel-your-plan-in-2027", "https://x.example/help/how-to-cancel-your-plan-in-2027 and"), ("ht\u200btps://x.example/r?k=" + KEY, "https://x.example/r and")):
+        assert ia.mask(f"Open {link} and wait") == f"Open {want} wait", (link, ia.mask(f"Open {link} and wait"))
+
+
+def test_a_masked_path_does_not_break_the_sentence_or_the_link():
+    say = "You find your page at https://x.example/s/Ab3dEf6hIj9kLm2nAb3dEf6hIj9k and it stays there for {} days."
+    with tempfile.TemporaryDirectory() as d:
+        p, bank = pathlib.Path(d, "r.txt"), pathlib.Path(d, "b.md")
+        p.write_text("\n---\n".join(say.format(n) for n in (30, 30, 30)), encoding="utf-8")
+        run("--text", p, "--save", bank)
+        saved = bank.read_text(encoding="utf-8")
+    assert "Answer: You find your page at https://x.example/s/... and it stays there for 30 days.\nLink: https://x.example/s/...\n" in saved, saved
+
+
+def test_a_mail_that_counts_by_its_label_only_is_named_as_such():
+    """A forged mail in the text of another one looks the same, so the user is told. With --sent there is nothing to tell."""
+    own = [(ME, day(n), "Re", "You can cancel at any time.", f"<{n}>", "", "") for n in (1, 2, 3)]
+    with tempfile.TemporaryDirectory() as d:
+        p = box(d, *own)
+        text = run(p, "--me", ME)[1]
+        assert "BY LABEL ONLY: 3" in text and "--sent" in text, text
+        text = run("--me", ME, "--sent", p)[1]
+        assert "3 from you" in text and "BY LABEL ONLY" not in text, text
+
+
+def test_labels_of_gmail_in_other_languages():
+    raw = "X-Gmail-Labels: =?UTF-8?Q?Ge=C3=B6ffnet,Envoy=C3=A9s?=\n"
+    with tempfile.TemporaryDirectory() as d:
+        p = pathlib.Path(d, "a.mbox")
+        p.write_text(TOP.replace("%s", "000001") + f"{raw}From: {ME}\nDate: {day(1)}\nSubject: Re\nMessage-ID: <1>\n\nYes.\n\n", encoding="utf-8")
+        assert "1 from you" in run(p, "--me", ME)[1]

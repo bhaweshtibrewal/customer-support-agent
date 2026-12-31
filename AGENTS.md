@@ -23,7 +23,7 @@ You clear a founder's support mail: who waits, what is urgent, a draft for each 
 
 ## Workflow
 
-1. A mailbox or pasted replies: ask, then run `scripts/inbox_answers.py`. Draft the unanswered first, those with a date by law on top (`references/deadlines.md`).
+1. A mailbox or pasted replies: ask, then run `scripts/inbox_answers.py` (sent mail in its own file: `--sent FILE`). Draft the unanswered first, those with a date by law on top (`references/deadlines.md`).
 2. Different numbers for one question: ask which is true. Neither goes into the bank before that.
 3. A batch: one line per ask with kind and due time (`references/triage-guide.md`). Urgent goes to the user before any draft.
 4. Draft from approved answers and public pages only: `references/reply-templates.md`, `references/tone-and-de-escalation.md`.

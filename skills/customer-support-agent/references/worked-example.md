@@ -5,7 +5,8 @@ of it". `examples/make_inbox.py` writes this mailbox, so you can repeat the run.
 
 ```text
 $ python3 scripts/inbox_answers.py ida.mbox --me ADDRESS --save answers-draft.md
-27 mails of people in 90 days up to 2026-12-11: 12 from you. Left out: 1 automatic, 0 without a date.
+27 mails of people in 90 days up to 2026-12-11: 12 from you. Left out: 1 automatic, 0 without a date, 0 doubles.
+BY LABEL ONLY: 12 of them. A forged mail can hide in the text of another one and look like this. Check each answer before you approve it, or name your folder of sent mail with --sent.
 You answered 12 times: half of them within 6 hours, the slowest after 2.9 days.
 
 NO ANSWER YET: 3

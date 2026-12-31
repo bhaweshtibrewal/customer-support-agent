@@ -67,7 +67,8 @@ SAME ANSWER, DIFFERENT NUMBERS: 1
 ```
 
 Shortened, from an invented mailbox that `examples/make_inbox.py` writes. The answers you type again and again become a draft answer
-bank, and each one waits for your yes. No mailbox at hand? Paste your last replies with `---` between them. It does not see chat, phone
+bank, and each one waits for your yes. A mail that only says it is from you is listed and never becomes an answer: export the folder of
+sent mail too (`--sent FILE`) or use the full export by Google Takeout, which marks each mail. The name of a file proves nothing. No mailbox at hand? Paste your last replies with `---` between them. It does not see chat, phone
 or whether an answer was right.
 
 1. **Who waits.** Every conversation where the last word is the customer's, oldest first, with newsletters left out.

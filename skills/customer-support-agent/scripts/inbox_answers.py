@@ -2,8 +2,8 @@
 """Read an exported mailbox and find: who still waits for you and which answers you type again and again. Also where two
 customers got different numbers for the same question.
 
-    python3 inbox_answers.py mail.mbox --me ADDRESS[,SECOND]       everything
-    python3 inbox_answers.py mail.mbox --me ADDRESS --save answers-draft.md
+    python3 inbox_answers.py inbox.mbox --me ADDRESS[,SECOND] --sent sent.mbox     the inbox and the folder of sent mail
+    python3 inbox_answers.py takeout.mbox --me ADDRESS --save answers-draft.md     one export by Google Takeout, with its labels
     python3 inbox_answers.py --text replies.txt                    only your replies, pasted, with a line --- between them
 
   --days N   how far back to look, counted from the newest mail in the file (default 90)
@@ -11,10 +11,18 @@ customers got different numbers for the same question.
 
 Export with sent AND received mail: Gmail with Google Takeout, Apple Mail with Mailbox > Export Mailbox, Thunderbird's own files.
 It only reads. No network. Senders, long numbers and mail addresses are masked in what it prints and saves. Names inside your
-sentences are not: read the draft before you share it. A link in the draft is cut at its ? because what follows can be private.
-A mail dated later than tomorrow counts as one without a date.
+sentences are not: read the draft before you share it. A link (https://, www. or a.b/) is cut at its first ? # ; or &, because what
+follows can be private. A part of its path with 24 or more letters and digits mixed is shown as "...". A shorter secret in the path stays.
+
+Whose mail is it? Anybody can write your address into From. A mail counts as yours only when it stands in a file you name with --sent, or
+in an export in which EVERY mail has the marks of Google Takeout (its first line, X-GM-THRID, labels) and this one has the label Sent
+and not Spam. A file name proves nothing. All others with your address are listed: "says it is from you, look". A file you name with
+--sent is believed, so name only the folder of sent mail. The label is the weaker proof: a mail can carry the first line and the label of
+another one in its own text, and this script cannot tell whether your export marks such lines. --sent is the sure way. No answer counts before you have changed "Approved" to yes.
+
+The same mail twice (same Message-ID, sender and words) is read once. A mail dated later than tomorrow counts as one without a date.
 It does not see: chat, phone, attachments or whether an answer was right. Nor a reply sent from an address you did not name.
-Exit 0: read. Exit 1: somebody waits or numbers differ. Exit 2: nothing was read.
+Exit 0: read. Exit 1: somebody waits, numbers differ, a mail could not be read or only says it is from you. Exit 2: nothing was read.
 """
 import argparse
 import collections
@@ -22,17 +30,31 @@ import datetime
 import email.errors
 import email.header
 import email.utils
+import hashlib
 import html
 import mailbox
 import os
 import re
 import sys
+import unicodedata
 
 MAIL = re.compile(r"[\w.+-]{1,64}(?:@|%40)[\w-]{1,63}(?:\.[\w-]{1,63})+")
-LINK = re.compile(r"https?://[^\s<>\")\]]+")
+# Where a link begins: https://, www. or a.b/
+START = re.compile(r"[a-z][a-z0-9+.-]{0,15}://|www\.(?=\S)|(?<![\w.-])[\w-]+(?:\.[\w-]+)+[/?#](?=\S)", re.I)
+LINK = re.compile(rf"(?:{START.pattern})[^\s<>\")\]]*", re.I)
+SIGNS = re.compile(r"[\w.~:/?#\[\]@!$&'()*+,;=%-]{16,}", re.A)  # 16 or more signs that can stand in a link
 LONG = re.compile(r"\+?\d[\d ()/-]{5,}\d")
 NUM = re.compile(r"\d+(?:[.,]\d+)*")
 FROM_LINE = re.compile(r"\s*(?:From|Von|De|Da|Van|Od|Fra|Från)\s*:\s")
+TAKEOUT = [re.compile(rb"From \d{5,20}@xxx "), re.compile(rb"(?i)x-gm-thrid:\s*\d"), re.compile(rb"(?i)x-gmail-labels:")]  # how each mail begins there
+# What Gmail calls sent mail and spam, in lower case
+SENT = set("sent|sent mail|sent messages|sent items|gesendet|gesendete objekte|gesendete elemente|gesendete nachrichten|envoyés|messages envoyés|éléments envoyés|enviados|"
+           "elementos enviados|mensajes enviados|correo enviado|mensagens enviadas|itens enviados|e-mails enviados|inviati|inviata|posta inviata|messaggi inviati|elementi inviati|"
+           "verzonden|verzonden items|verzonden berichten|skickat|skickade|skickade objekt|sendt|sendte|sendte elementer|sendt post|lähetetyt|wysłane|elementy wysłane|odeslané|"
+           "odeslaná pošta|odoslané|elküldött|elküldött elemek|trimise|gönderilmiş postalar|gönderilmiş öğeler|gönderilenler|отправленные|надіслані|"
+           "送信済み|送信済みメール|送信済みアイテム|보낸편지함|보낸 편지함|已发送|已发送邮件|寄件備份|寄件备份".split("|"))
+SPAM = set("spam|junk|junk e-mail|junk email|bulk mail|spamverdacht|unerwünschte werbung|correo no deseado|courrier indésirable|indésirables|posta indesiderata|lixo eletrónico|"
+           "ongewenste e-mail|skräppost|søppelpost|спам|迷惑メール|垃圾邮件|垃圾郵件|스팸함".split("|"))
 UTC = datetime.timezone.utc
 
 
@@ -46,16 +68,60 @@ def clean(text):
     return "".join(c for c in " ".join(text.split()) if c.isprintable())
 
 
-def plain(value):
+def decoded(value):
     value = str(value or "")[:5000]
     try:
-        return clean(str(email.header.make_header(email.header.decode_header(value))))
+        return str(email.header.make_header(email.header.decode_header(value)))
     except (ValueError, LookupError, email.errors.MessageError):
-        return clean(value)
+        return value
+
+
+def plain(value):
+    return clean(decoded(value))
+
+
+def cut_links(text):
+    """Each link without what stands behind its first ? # ; or &, without a password before its @ and without a long random part of its
+    path: that can open somebody's account. A link goes on to the next space, so nothing behind a bracket or a quote mark in it stays.
+    Broken over two lines after such a cut, the next word goes too when it is 16 or more signs of a link. So does one with a = in it."""
+    text = "".join(c for c in text if c.isprintable() or c.isspace())
+    out, before = [], ""  # before: "cut" or "link" while nothing but the end of the line came since
+    for word in re.split(r"(\s+)", text):
+        if not word.strip():
+            before = before if word.count("\n") == 1 else ""
+            out.append(word)
+            continue
+        if before and not re.match(r"(?i)https?://|www\.", word) and ("=" in word or before == "cut" and SIGNS.fullmatch(word)):
+            continue
+        m = START.search(word)
+        at = m.start() if m else 0 if "=" in "".join(re.split(r"[?#;&]", word, maxsplit=1)[1:]) else None
+        before = ""
+        if at is not None:
+            whole = re.sub(r"://[^/?#\s]*@", "://", word[at:])
+            link, *rest = re.split(r"[?#;&]", whole, maxsplit=1)
+            before = "cut" if rest else "link"
+            if rest and re.search(r"\w", rest[0]):
+                whole = link + (whole[-1] if whole[-1] in ".!" else "")  # the end of the sentence stays
+            word = word[:at] + re.sub(r"(?<=/)[^/]+", random_part, whole)
+        out.append(word)
+    return "".join(out)
+
+
+def link_only(text):
+    """Without the end of the sentence. The "..." of random_part stays."""
+    bare = text.rstrip(".,;?!")
+    return bare + "..." if bare.endswith("/") and text.startswith(bare + "...") else bare
+
+
+def random_part(m):
+    """"..." for a part of a path with 24 or more letters and digits when they stand mixed. "cancel-your-plan-in-2027" is readable and stays."""
+    pieces = re.split(r"%[0-9A-Fa-f]{2}|[\W_]+", m[0])
+    mixed = any(re.search(r"\d", x) and re.search(r"[^\W\d_]", x) for x in pieces)
+    return "..." + m[0][len(m[0].rstrip(".,!?:)>\"']")):] if mixed and sum(map(len, pieces)) >= 24 else m[0]
 
 
 def mask(text):
-    return LONG.sub("[number]", MAIL.sub("[address]", clean(text)))
+    return LONG.sub("[number]", MAIL.sub("[address]", clean(cut_links(text))))
 
 
 def quote_head(line):
@@ -124,11 +190,11 @@ def own_words(text):
 def sentences(text):
     """Sentences as they were typed. A greeting line is left out: it holds the name."""
     joined = []
-    for block in re.split(r"\n\s*\n", text):
+    for block in re.split(r"\n\s*\n", cut_links(text)):
         lines = [x.strip() for x in block.split("\n") if x.strip()]
         if lines and len(lines[0].split()) <= 4 and lines[0][-1] in ",!:" and not LINK.search(lines[0]):
             lines = lines[1:]
-        joined += [re.sub(r"^\W*[-*•]\s+", "", s) for s in re.split(r"(?<=[.!?])\s+|(?<=[。！？।])", " ".join(lines))]
+        joined += [re.sub(r"^\W*[-*•]\s+", "", s) for s in re.split(r"(?<=[.!?])(?<!/\.\.\.)\s+|(?<=[。！？।])", " ".join(lines))]
     return [s.strip() for s in joined if len(s.split()) >= 5 or (len(s) >= 12 and len(s.split()) <= 2 and not s.isascii())]
 
 
@@ -189,30 +255,51 @@ def answers(mails, times):
     return done
 
 
-def read_one(msg, me):
-    """The mail as we need it, or why it is left out: 'automatic' or 'undated'."""
+def plain_name(name):
+    return re.sub(r"\s*(?:-\d+|\(\d+\))$", "", unicodedata.normalize("NFC", name).strip().lower())
+
+
+def from_takeout(path):
+    """Does EVERY mail in this file begin as Google Takeout writes it? The sender cannot write above its own first line. And: are there labels?"""
+    good, labels, want = True, False, []
+    with open(path, "rb") as handle:
+        for line in handle:
+            if line.startswith(b"From "):  # where the reader of mailboxes cuts, too
+                good, want = good and not want, TAKEOUT[:]
+            if want:
+                good = bool(want.pop(0).match(line)) and good
+            labels = labels or bool(TAKEOUT[2].match(line))
+    return good and not want, labels
+
+
+def read_one(msg, me, sent, takeout):
+    """The mail as we need it. "why": it is left out as automatic or undated. "look": it says it is from me and nothing shows it."""
     head = lambda name: str(msg.get(name) or "")[:100_000]  # noqa: E731
     sender = email.utils.parseaddr(plain(msg.get("From")))[1].lower()
-    mine = sender in me
+    labels = {plain_name(x) for x in plain(msg.get("X-Gmail-Labels")).split(",")} if takeout else set()
+    spam = bool(labels & SPAM)
+    mine = sender in me and (sent or bool(labels & SENT)) and not spam
     auto = (head("Auto-Submitted") or "no").lower() != "no" or head("List-Unsubscribe") or \
         head("Precedence").lower() in ("bulk", "list", "junk") or re.search(r"no-?reply|donotreply|mailer-daemon", sender)
-    if auto and not mine:
-        return "automatic"
     try:
         when = email.utils.parsedate_to_datetime(head("Date"))
         when = when.replace(tzinfo=UTC) if when.tzinfo is None else when.astimezone(UTC)
+        if when > datetime.datetime.now(UTC) + datetime.timedelta(days=1):  # one such mail would push all others out of the last 90 days
+            when = None
     except (TypeError, ValueError, IndexError, OverflowError):
-        return "undated"
-    if when > datetime.datetime.now(UTC) + datetime.timedelta(days=1):  # one such mail would push all others out of the last 90 days
-        return "undated"
+        when = None
+    text, ident = body(msg), head("Message-ID").strip()
     links = re.findall(r"<[^<>]+>", head("References") + " " + head("In-Reply-To"))
-    return {"id": head("Message-ID").strip(), "mine": mine, "who": sender, "when": when, "day": when.date().isoformat(), "up": links,
-            "google": head("X-GM-THRID"), "subject": plain(msg.get("Subject")), "text": own_words(body(msg))}
+    return {"id": ident, "key": (ident, sender, hashlib.sha256(" ".join(text.split()).encode("utf-8", "replace")).digest()), "mine": mine, "look": sender in me and not mine, "spam": spam,
+            "who": sender, "when": when, "day": when.date().isoformat() if when else "no good date", "why": "automatic" if auto and sender not in me else "" if when else "undated",
+            "up": links, "google": head("X-GM-THRID"), "by_label": mine and not sent, "subject": clean(cut_links(decoded(msg.get("Subject")))), "text": own_words(text)}
 
 
-def read_boxes(paths, me, days):
-    seen, mails, count = set(), [], collections.Counter()
-    for path in paths:
+def read_boxes(paths, sent, me, days):
+    found, count = [], collections.Counter()
+    named = {os.path.realpath(p) for p in sent}
+    for path, is_sent in [(p, True) for p in sent] + [(p, False) for p in paths if os.path.realpath(p) not in named]:
+        name = clean(os.path.basename(os.path.abspath(path)))
         if os.path.isdir(path) and os.path.isfile(os.path.join(path, "mbox")):
             path = os.path.join(path, "mbox")  # what Apple Mail exports
         if not os.path.isfile(path):
@@ -220,26 +307,39 @@ def read_boxes(paths, me, days):
         with open(path, "rb") as handle:
             if handle.read(5) != b"From ":
                 die(f"{path} is not a mailbox in mbox format (its first line must start with 'From ')")
-        box = mailbox.mbox(path, create=False)
+        takeout, labels = from_takeout(path)
+        if labels and not takeout and not is_sent:
+            print(f"LABELS NOT USED in {name}: not every mail in it has the marks of Google Takeout, so a label proves nothing. Export the folder of sent mail and name it with --sent.")
+        box, others = mailbox.mbox(path, create=False), 0
         for key in box.iterkeys():
             try:
-                msg = box[key]
-                ident = str(msg.get("Message-ID") or "").strip()
-                got = "double" if ident and ident in seen else read_one(msg, me)
-                seen.add(ident)
+                m = read_one(box[key], me, is_sent, takeout)
             except Exception:  # noqa: BLE001 - one broken mail must not hide all the others. It is counted
-                got = "broken"
-            if isinstance(got, str):
-                count[got] += 1
-            else:
-                mails.append(got)
+                count["broken"] += 1
+                continue
+            others += bool(m["who"]) and m["who"] not in me
+            found.append(m)
         box.close()
-    skipped, undated = count["automatic"], count["undated"]
+        if is_sent and others:
+            die(f"{name} is named with --sent, but {others} mails in it come from another address. Is it yours? Add it to --me. If not, this is not the folder of sent mail. Nothing was read")
     if count["broken"]:
         print(f"NOT READ: {count['broken']} broken mails. Look at them yourself.")
-    if not mails:
-        die(f"no mail of a person was found ({skipped} automatic ones, {undated} without a readable date)")
-    newest = max(m["when"] for m in mails)
+    found.sort(key=lambda m: not m["mine"])  # what is proven to be mine first: a copy of it is the double
+    seen, mails, looks = set(), [], []
+    for m in found:
+        if m["id"] and m["key"] in seen:
+            count["double"] += 1
+            continue
+        seen.add(m["key"])
+        if m["look"]:
+            looks.append(m)
+        elif m["why"]:
+            count[m["why"]] += 1
+        else:
+            mails.append(m)
+    if not mails and not looks:
+        die(f"no mail of a person was found ({count['automatic']} automatic ones, {count['undated']} without a readable date)")
+    newest = max((m["when"] for m in mails), default=None)
     parent = {}
 
     def root(x):
@@ -249,16 +349,25 @@ def read_boxes(paths, me, days):
         return x
 
     for n, m in enumerate(mails):
-        me_key = m["id"] or f"no-id-{n}"
+        m["key"] = m["id"] or f"no-id-{n}"
         for other in m["up"] + ([m["google"]] if m["google"] else []):
-            parent[root(me_key)] = root(other)
-        m["key"] = me_key
+            parent[root(m["key"])] = root(other)
     for m in mails:
         m["thread"] = root(m["key"])
         m["say"] = sentences(m["text"])
     mails.sort(key=lambda m: m["when"])
-    recent = [m for m in mails if (newest - m["when"]).days <= days]
-    return recent, newest, skipped, undated
+    return [m for m in mails if (newest - m["when"]).days <= days], newest, count, looks
+
+
+def show_looks(looks, most):
+    """All of them, with a bad date or an old one too. Only when no mail is proven to be mine a few are enough."""
+    print(f"\nSAYS IT IS FROM YOU, LOOK: {len(looks)}. Nothing shows that your account sent it, so no answer is taken from it.")
+    looks = sorted(looks, key=lambda m: (m["when"] is None, m["day"]), reverse=True)
+    for m in looks[:most]:
+        print(f"  {m['day']}  \"{mask(m['subject'])[:60]}\"" + ("  (in Spam)" if m["spam"] else ""))
+    if most and len(looks) > most:
+        print(f"  and {len(looks) - most} more")
+    print("  Are they yours? Export the folder of sent mail too and name its file with --sent. Not yours: somebody uses your address.")
 
 
 def hide(address):
@@ -270,6 +379,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("boxes", nargs="*")
     ap.add_argument("--me", default="")
+    ap.add_argument("--sent", action="append", default=[])
     ap.add_argument("--text")
     ap.add_argument("--days", type=int, default=90)
     ap.add_argument("--times", type=int, default=3)
@@ -292,13 +402,23 @@ def main(argv=None):
         print(f"{len(mine)} pasted replies read. Who waits cannot be seen from replies alone.")
     else:
         me = {a.strip().lower() for a in args.me.split(",") if a.strip()}
-        if not args.boxes or not me:
+        if not args.boxes + args.sent or not me:
             die("give the mailbox file and your own address with --me")
-        mails, newest, skipped, undated = read_boxes(args.boxes, me, args.days)
+        mails, newest, count, looks = read_boxes(args.boxes, args.sent, me, args.days)
         mine = [m for m in mails if m["mine"]]
-        print(f"{len(mails)} mails of people in {args.days} days up to {newest.date()}: {len(mine)} from you. Left out: {skipped} automatic, {undated} without a date.")
+        print(f"{len(mails)} mails of people in {args.days} days" + (f" up to {newest.date()}" if newest else "") + f": {len(mine)} from you. "
+              f"Left out: {count['automatic']} automatic, {count['undated']} without a date, {count['double']} doubles.")
+        label_only = sum(m["by_label"] for m in mine)
+        if label_only:
+            print(f"BY LABEL ONLY: {label_only} of them. A forged mail can hide in the text of another one and look like this. Check each answer before you approve it, "
+                  "or name your folder of sent mail with --sent.")
+        if looks:
+            show_looks(looks, None if mine else 20)
+        if looks and not mine:
+            print("\nNo mail is proven to be yours, so who waits and what you answer cannot be told. Export the folder of sent mail and name it with --sent.")
+            return 1
         if not mine:
-            die("none of these mails is from you. Check --me, or export the sent mail too")
+            die("none of these mails is from you. Check --me, or export the sent mail too and name it with --sent")
         talks = collections.defaultdict(list)
         for m in mails:
             talks[m["thread"]].append(m)
@@ -321,7 +441,7 @@ def main(argv=None):
         print(f"\nNO ANSWER YET: {len(waiting)}")
         for m, known in waiting:
             print(f"  {(newest - m['when']).days:>3} days  {m['day']}  {hide(m['who'])}  \"{mask(m['subject'])[:60]}\"" + ("  (you wrote before)" if known else ""))
-        trouble = bool(waiting)
+        trouble = bool(waiting or looks or count["broken"])
     found = answers(mine, args.times)
     print(f"\nANSWERS YOU TYPED {args.times} TIMES OR MORE: {len(found)}")
     draft, differ = [], []
@@ -330,7 +450,7 @@ def main(argv=None):
         for g in a["lines"]:
             uses = sorted(g["uses"], key=lambda u: u[1])
             lines.append(mask(uses[-1][2]))
-            links.update(mask(re.split(r"[?#]", x)[0].rstrip(".,;")) for _, _, s in uses for x in LINK.findall(s))
+            links.update(link_only(mask(x)) for _, _, s in uses for x in LINK.findall(s))
             sets = collections.defaultdict(list)
             for t, day, s in uses:
                 sets[numbers(s)].append((t, day))

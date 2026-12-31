@@ -35,13 +35,13 @@ say so and go on.
 python3 scripts/inbox_answers.py mail.mbox --me ADDRESS --save answers-draft.md
 ```
 
-1. Ask before you read a mailbox. It stays on their machine: the script has no network. Sent and received mail must both be in it.
-2. "NO ANSWER YET": draft those first. Data requests have a date by law.
+1. Ask before you read a mailbox. It stays on their machine: the script has no network. Sent and received mail must both be in it: one export by Google Takeout, or name the file of sent mail with `--sent FILE`.
+2. "NO ANSWER YET": draft those first. Data requests have a date by law. "SAYS IT IS FROM YOU, LOOK": ask the user, no answer comes from it. Exit 1 means look, not an error.
 3. "SAME ANSWER, DIFFERENT NUMBERS": ask which one is true. Until then neither goes into the bank. The customer with the wrong one
    gets a line.
 4. Fill in the draft: the question in the customer's words, the link, what must never be promised. The user sets "Approved: yes" per answer.
 5. From now on answer from approved entries only. A question asked three times also belongs on the help page: propose the text.
-6. It does not see chat, phone or whether an answer was right. Names inside sentences stay in: read the draft before it is shared.
+6. "BY LABEL ONLY": a weaker proof, check each answer or use `--sent`. It does not see chat, phone or whether an answer was right. Names inside sentences stay in: read the draft before it is shared.
 
 ## Rules
 

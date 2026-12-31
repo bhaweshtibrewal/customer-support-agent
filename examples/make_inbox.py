@@ -28,13 +28,16 @@ TALKS = [
 
 
 def mail(box, sender, to, subject, when, text, ident, up=None, **more):
-    m = email.message.EmailMessage()
+    m = mailbox.mboxMessage(email.message.EmailMessage())
+    number = str(17 * 10 ** 17 + len(box))  # the three lines Google Takeout writes above each mail
+    m.set_from(f"{number}@xxx {when:%a %b %d %H:%M:%S +0000 %Y}")
+    m["X-GM-THRID"], m["X-Gmail-Labels"] = number, "Sent" if sender == ME else "Inbox"
     m["From"], m["To"], m["Subject"], m["Date"], m["Message-ID"] = sender, to, subject, email.utils.format_datetime(when), ident
     if up:
         m["In-Reply-To"] = m["References"] = up
     for k, v in more.items():
         m[k.replace("_", "-")] = v
-    m.set_content(text)
+    m.set_payload(text, "utf-8")
     box.add(m)
 
 
