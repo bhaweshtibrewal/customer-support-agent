@@ -19,27 +19,9 @@ Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
 </div>
 
-**Customer Support Agent** is a free, open-source AI agent skill. It triages support requests with deadlines, escalates urgent cases first, drafts sourced answers and prepares data requests for a person to run. It works in any agent that loads the open Agent Skills format: Claude Code and the Claude apps, ChatGPT, Gemini, Codex, Cursor, GitHub Copilot and local agents (see [Use it with](#use-it-with)). An `AGENTS.md` copy covers other coding agents.
+**Customer Support Agent** is a free, open-source AI agent skill. It clears your support mail: who still waits, what is urgent, a draft for each and an answer bank made from answers you already gave. It never sends, pays or deletes. It works in any agent that loads the open Agent Skills format: Claude Code and the Claude apps, ChatGPT, Gemini, Codex, Cursor, GitHub Copilot and local agents (see [Use it with](#use-it-with)). An `AGENTS.md` copy covers other coding agents.
 
 ## What it does
-
-**"I think I am on top of my mail."** Export the mailbox and see. The script reads it on your machine, without network:
-
-```text
-$ python3 scripts/inbox_answers.py ida.mbox --me ADDRESS --save answers-draft.md
-NO ANSWER YET: 3
-   27 days  2026-11-14  f***@schule.example  "Invoice [number] shows the wrong month"
-    3 days  2026-12-08  n***@schule.example  "Delete my data please"
-ANSWERS YOU TYPED 3 TIMES OR MORE: 3
-SAME ANSWER, DIFFERENT NUMBERS: 1
-  answer 1: "After that your invoices stay readable for 30 days."
-     30: in 3, last on 2026-11-30
-     90: in 1, last on 2026-11-16
-```
-
-Shortened, from an invented mailbox that `examples/make_inbox.py` writes. The answers you type again and again become a draft answer
-bank, and each one waits for your yes. No mailbox at hand? Paste your last replies with `---` between them. It does not see chat, phone
-or whether an answer was right.
 
 <h3>Urgent goes first</h3>
 
@@ -69,6 +51,24 @@ It prepares the identity check, the steps and the reply, then stops.
 
 <details>
 <summary><b>Everything it does, in full</b></summary>
+
+**"I think I am on top of my mail."** Export the mailbox and see. The script reads it on your machine, without network:
+
+```text
+$ python3 scripts/inbox_answers.py ida.mbox --me ADDRESS --save answers-draft.md
+NO ANSWER YET: 3
+   27 days  2026-11-14  f***@schule.example  "Invoice [number] shows the wrong month"
+    3 days  2026-12-08  n***@schule.example  "Delete my data please"
+ANSWERS YOU TYPED 3 TIMES OR MORE: 3
+SAME ANSWER, DIFFERENT NUMBERS: 1
+  answer 1: "After that your invoices stay readable for 30 days."
+     30: in 3, last on 2026-11-30
+     90: in 1, last on 2026-11-16
+```
+
+Shortened, from an invented mailbox that `examples/make_inbox.py` writes. The answers you type again and again become a draft answer
+bank, and each one waits for your yes. No mailbox at hand? Paste your last replies with `---` between them. It does not see chat, phone
+or whether an answer was right.
 
 1. **Who waits.** Every conversation where the last word is the customer's, oldest first, with newsletters left out.
 2. **The answer bank.** Made from replies you already wrote, in any language, each approved by you.
@@ -199,7 +199,7 @@ mkdir -p ~/.agents/skills && cp -R customer-support-agent/skills/customer-suppor
 
 ### What is Customer Support Agent?
 
-Customer Support Agent is a free, open-source AI agent skill published as part of Bhawesh Tibrewal's AI Crew. It triages support requests with deadlines, escalates urgent cases first, drafts sourced answers and prepares data requests for a person to run.
+Customer Support Agent is a free, open-source AI agent skill published as part of Bhawesh Tibrewal's AI Crew. It clears your support mail: who still waits, what is urgent, a draft for each and an answer bank made from answers you already gave. It never sends, pays or deletes.
 
 ### Is Customer Support Agent a Claude skill?
 
