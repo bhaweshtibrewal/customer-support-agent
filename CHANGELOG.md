@@ -2,6 +2,14 @@
 
 All notable changes to Customer support are listed here. Versions follow semantic versioning.
 
+## v0.5.1
+
+- Fixed: one mail dated in the future, for example spam from "2038", pushed all real mail out of the last 90 days, so nobody seemed to wait. A mail dated later than tomorrow counts as one without a date.
+- Fixed: a small mail with a long line of hyphens or many open HTML tags kept `inbox_answers.py` busy without an end.
+- Fixed: one broken subject, sender, date or character set ended the run with an error. A mail that cannot be read is counted as NOT READ now and the others are read.
+- Fixed: a subject could write false lines into the report.
+- Fixed: the link in a saved draft kept addresses and numbers. It is cut at its `?` or `#` and masked like the text. **Look into drafts you saved with v0.5.0 before you share them.** A long number in the path is masked too, so put the full link back by hand.
+
 ## v0.5.0
 
 - New: `scripts/inbox_answers.py` reads an exported mailbox on your machine: who still has no answer, which replies you type again and again and where two customers got different numbers. It saves a draft answer bank. No network. Tests and an invented mailbox included.

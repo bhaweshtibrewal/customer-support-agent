@@ -11,13 +11,15 @@ customers got different numbers for the same question.
 
 Export with sent AND received mail: Gmail with Google Takeout, Apple Mail with Mailbox > Export Mailbox, Thunderbird's own files.
 It only reads. No network. Senders, long numbers and mail addresses are masked in what it prints and saves. Names inside your
-sentences are not: read the draft before you share it.
+sentences are not: read the draft before you share it. A link in the draft is cut at its ? because what follows can be private.
+A mail dated later than tomorrow counts as one without a date.
 It does not see: chat, phone, attachments or whether an answer was right. Nor a reply sent from an address you did not name.
 Exit 0: read. Exit 1: somebody waits or numbers differ. Exit 2: nothing was read.
 """
 import argparse
 import collections
 import datetime
+import email.errors
 import email.header
 import email.utils
 import html
@@ -26,11 +28,11 @@ import os
 import re
 import sys
 
-MAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+MAIL = re.compile(r"[\w.+-]{1,64}(?:@|%40)[\w-]{1,63}(?:\.[\w-]{1,63})+")
 LINK = re.compile(r"https?://[^\s<>\")\]]+")
 LONG = re.compile(r"\+?\d[\d ()/-]{5,}\d")
 NUM = re.compile(r"\d+(?:[.,]\d+)*")
-QUOTE_HEAD = re.compile(r"^\s*(?:-{2,}.*-{2,}|_{8,}|(?:From|Von|De|Da|Van|Od|Fra|Från)\s*:\s.*)\s*$")
+FROM_LINE = re.compile(r"\s*(?:From|Von|De|Da|Van|Od|Fra|Från)\s*:\s")
 UTC = datetime.timezone.utc
 
 
@@ -39,15 +41,50 @@ def die(text):
     raise SystemExit(2)
 
 
+def clean(text):
+    """One line without hidden characters or terminal codes, so a stranger's subject cannot write lines of this report."""
+    return "".join(c for c in " ".join(text.split()) if c.isprintable())
+
+
 def plain(value):
+    value = str(value or "")[:5000]
     try:
-        return str(email.header.make_header(email.header.decode_header(value or "")))
-    except (ValueError, LookupError):
-        return value or ""
+        return clean(str(email.header.make_header(email.header.decode_header(value))))
+    except (ValueError, LookupError, email.errors.MessageError):
+        return clean(value)
 
 
 def mask(text):
-    return LONG.sub("[number]", MAIL.sub("[address]", text))
+    return LONG.sub("[number]", MAIL.sub("[address]", clean(text)))
+
+
+def quote_head(line):
+    """Does the quoted mail begin here? -- Original message --, a long ____ or From: ..."""
+    mark = line.strip()
+    return (len(mark) > 3 and mark.startswith("--") and mark.endswith("--")) or (len(mark) > 7 and not mark.strip("_")) or bool(FROM_LINE.match(line))
+
+
+def without_blocks(text, names):
+    """The page without comments and without these elements. It is read once from start to end, so a page full of
+    openings that never end costs no extra time. One without an end stays in."""
+    out, at, endless = [], 0, set()
+    for m in re.finditer(rf"(?i)<({names})\b|<!--", text):
+        kind = (m.group(1) or "").lower()
+        if m.start() < at or kind in endless:
+            continue
+        end = re.compile(rf"(?i)</{kind}\s*>" if kind else "-->").search(text, m.end())
+        if end:
+            out += [text[at:m.start()], " "]
+            at = end.end()
+        else:
+            endless.add(kind)
+    return "".join(out) + text[at:]
+
+
+def replace_tags(pattern, new, text):
+    """re.sub for tags. Nothing after the last > can be a tag, so that part is not searched."""
+    end = text.rfind(">") + 1
+    return re.sub(pattern, new, text[:end]) + text[end:]
 
 
 def body(msg):
@@ -61,12 +98,12 @@ def body(msg):
         raw = part.get_payload(decode=True) or b""
         try:
             text = raw.decode(part.get_content_charset() or "utf-8", "replace")
-        except LookupError:
+        except (LookupError, ValueError):
             text = raw.decode("utf-8", "replace")
         if kind == "text/plain" and text.strip():
             return text
-        text = re.sub(r"(?is)<(style|script|blockquote)\b.*?</\1>", " ", text)
-        best = best or html.unescape(re.sub(r"<[^>]+>", " ", re.sub(r"(?i)<(br|/p|/div|/li)[^>]*>", "\n", text)))
+        text = without_blocks(text, "style|script|blockquote")
+        best = best or html.unescape(replace_tags(r"<[^>]+>", " ", replace_tags(r"(?i)<(br|/p|/div|/li)[^>]*>", "\n", text)))
     return best
 
 
@@ -74,7 +111,7 @@ def own_words(text):
     """The part this person typed: everything before the quoted mail and the signature mark."""
     keep = []
     for line in text.replace("\r", "").split("\n"):
-        if line.startswith(">") or QUOTE_HEAD.match(line):
+        if line.startswith(">") or quote_head(line):
             while keep and (not keep[-1].strip() or keep[-1].rstrip().endswith(":")):  # "On Monday Anna wrote:"
                 keep.pop()
             break
@@ -152,8 +189,29 @@ def answers(mails, times):
     return done
 
 
+def read_one(msg, me):
+    """The mail as we need it, or why it is left out: 'automatic' or 'undated'."""
+    head = lambda name: str(msg.get(name) or "")[:100_000]  # noqa: E731
+    sender = email.utils.parseaddr(plain(msg.get("From")))[1].lower()
+    mine = sender in me
+    auto = (head("Auto-Submitted") or "no").lower() != "no" or head("List-Unsubscribe") or \
+        head("Precedence").lower() in ("bulk", "list", "junk") or re.search(r"no-?reply|donotreply|mailer-daemon", sender)
+    if auto and not mine:
+        return "automatic"
+    try:
+        when = email.utils.parsedate_to_datetime(head("Date"))
+        when = when.replace(tzinfo=UTC) if when.tzinfo is None else when.astimezone(UTC)
+    except (TypeError, ValueError, IndexError, OverflowError):
+        return "undated"
+    if when > datetime.datetime.now(UTC) + datetime.timedelta(days=1):  # one such mail would push all others out of the last 90 days
+        return "undated"
+    links = re.findall(r"<[^<>]+>", head("References") + " " + head("In-Reply-To"))
+    return {"id": head("Message-ID").strip(), "mine": mine, "who": sender, "when": when, "day": when.date().isoformat(), "up": links,
+            "google": head("X-GM-THRID"), "subject": plain(msg.get("Subject")), "text": own_words(body(msg))}
+
+
 def read_boxes(paths, me, days):
-    seen, mails, skipped, undated = set(), [], 0, 0
+    seen, mails, count = set(), [], collections.Counter()
     for path in paths:
         if os.path.isdir(path) and os.path.isfile(os.path.join(path, "mbox")):
             path = os.path.join(path, "mbox")  # what Apple Mail exports
@@ -162,27 +220,23 @@ def read_boxes(paths, me, days):
         with open(path, "rb") as handle:
             if handle.read(5) != b"From ":
                 die(f"{path} is not a mailbox in mbox format (its first line must start with 'From ')")
-        for msg in mailbox.mbox(path, create=False):
-            ident = (msg.get("Message-ID") or "").strip()
-            if ident and ident in seen:
-                continue
-            seen.add(ident)
-            sender = email.utils.parseaddr(plain(msg.get("From")))[1].lower()
-            mine = sender in me
-            auto = (msg.get("Auto-Submitted") or "no").lower() != "no" or msg.get("List-Unsubscribe") or \
-                (msg.get("Precedence") or "").lower() in ("bulk", "list", "junk") or re.search(r"no-?reply|donotreply|mailer-daemon", sender)
-            if auto and not mine:
-                skipped += 1
-                continue
+        box = mailbox.mbox(path, create=False)
+        for key in box.iterkeys():
             try:
-                when = email.utils.parsedate_to_datetime(msg.get("Date"))
-                when = when.replace(tzinfo=UTC) if when.tzinfo is None else when.astimezone(UTC)
-            except (TypeError, ValueError, IndexError):
-                undated += 1
-                continue
-            links = re.findall(r"<[^>]+>", (msg.get("References") or "") + " " + (msg.get("In-Reply-To") or ""))
-            mails.append({"id": ident, "mine": mine, "who": sender, "when": when, "day": when.date().isoformat(), "up": links,
-                          "google": msg.get("X-GM-THRID"), "subject": plain(msg.get("Subject")), "text": own_words(body(msg))})
+                msg = box[key]
+                ident = str(msg.get("Message-ID") or "").strip()
+                got = "double" if ident and ident in seen else read_one(msg, me)
+                seen.add(ident)
+            except Exception:  # noqa: BLE001 - one broken mail must not hide all the others. It is counted
+                got = "broken"
+            if isinstance(got, str):
+                count[got] += 1
+            else:
+                mails.append(got)
+        box.close()
+    skipped, undated = count["automatic"], count["undated"]
+    if count["broken"]:
+        print(f"NOT READ: {count['broken']} broken mails. Look at them yourself.")
     if not mails:
         die(f"no mail of a person was found ({skipped} automatic ones, {undated} without a readable date)")
     newest = max(m["when"] for m in mails)
@@ -276,7 +330,7 @@ def main(argv=None):
         for g in a["lines"]:
             uses = sorted(g["uses"], key=lambda u: u[1])
             lines.append(mask(uses[-1][2]))
-            links.update(x.rstrip(".,;") for _, _, s in uses for x in LINK.findall(s))
+            links.update(mask(re.split(r"[?#]", x)[0].rstrip(".,;")) for _, _, s in uses for x in LINK.findall(s))
             sets = collections.defaultdict(list)
             for t, day, s in uses:
                 sets[numbers(s)].append((t, day))
