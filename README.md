@@ -11,7 +11,7 @@
 
 Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
-<a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-licence-dark.svg"><img src="assets/badge-licence-light.svg" alt="Licence: APACHE-2.0" height="30"></picture></a> <a href="CHANGELOG.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-version-dark.svg"><img src="assets/badge-version-light.svg" alt="Version: 0.4.0" height="30"></picture></a> <a href="https://www.npmjs.com/package/bhaweshtibrewal-crew"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-mcp-dark.svg"><img src="assets/badge-mcp-light.svg" alt="Mcp: ON NPM" height="30"></picture></a> <a href="https://bhaweshtibrewal.com/ai-agents/customer-support-agent/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-site-dark.svg"><img src="assets/badge-site-light.svg" alt="Website of the crew" height="30"></picture></a>
+<a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-licence-dark.svg"><img src="assets/badge-licence-light.svg" alt="Licence: APACHE-2.0" height="30"></picture></a> <a href="CHANGELOG.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-version-dark.svg"><img src="assets/badge-version-light.svg" alt="Version: 0.5.0" height="30"></picture></a> <a href="https://www.npmjs.com/package/bhaweshtibrewal-crew"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-mcp-dark.svg"><img src="assets/badge-mcp-light.svg" alt="Mcp: ON NPM" height="30"></picture></a> <a href="https://bhaweshtibrewal.com/ai-agents/customer-support-agent/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-site-dark.svg"><img src="assets/badge-site-light.svg" alt="Website of the crew" height="30"></picture></a>
 
 <h3><a href="#quick-install">Install</a> &nbsp;·&nbsp; <a href="https://github.com/bhaweshtibrewal/ai-agents">The whole AI crew</a></h3>
 
@@ -22,6 +22,24 @@ Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 **Customer Support Agent** is a free, open-source AI agent skill. It triages support requests with deadlines, escalates urgent cases first, drafts sourced answers and prepares data requests for a person to run. It works in any agent that loads the open Agent Skills format: Claude Code and the Claude apps, ChatGPT, Gemini, Codex, Cursor, GitHub Copilot and local agents (see [Use it with](#use-it-with)). An `AGENTS.md` copy covers other coding agents.
 
 ## What it does
+
+**"I think I am on top of my mail."** Export the mailbox and see. The script reads it on your machine, without network:
+
+```text
+$ python3 scripts/inbox_answers.py ida.mbox --me ADDRESS --save answers-draft.md
+NO ANSWER YET: 3
+   27 days  2026-11-14  f***@schule.example  "Invoice [number] shows the wrong month"
+    3 days  2026-12-08  n***@schule.example  "Delete my data please"
+ANSWERS YOU TYPED 3 TIMES OR MORE: 3
+SAME ANSWER, DIFFERENT NUMBERS: 1
+  answer 1: "After that your invoices stay readable for 30 days."
+     30: in 3, last on 2026-11-30
+     90: in 1, last on 2026-11-16
+```
+
+Shortened, from an invented mailbox that `examples/make_inbox.py` writes. The answers you type again and again become a draft answer
+bank, and each one waits for your yes. No mailbox at hand? Paste your last replies with `---` between them. It does not see chat, phone
+or whether an answer was right.
 
 <h3>Urgent goes first</h3>
 
@@ -52,22 +70,14 @@ It prepares the identity check, the steps and the reply, then stops.
 <details>
 <summary><b>Everything it does, in full</b></summary>
 
-The agent works like a support agent on a ticket queue. For each batch it:
+1. **Who waits.** Every conversation where the last word is the customer's, oldest first, with newsletters left out.
+2. **The answer bank.** Made from replies you already wrote, in any language, each approved by you.
+3. **Different numbers.** Where two customers read different days or prices for the same question.
+4. **Dates by law.** Data requests, breaches, returns and card disputes, with links. Read on 31 December 2026.
+5. **Refunds.** Yes, partly or no with the sum, the reason and three replies.
+6. **A batch.** Urgent first, one draft per ask with its source, bug reports and requests prepared for you to carry out.
 
-1. Logs one ticket per request with the received time, the kind, the deadline and the due time.
-2. Escalates urgent cases (short-clock abuse, security, full outage) before anything else.
-3. Drafts answers from your answer bank, each with its docs link.
-4. Writes bug reports with steps to reproduce.
-5. Prepares deletion, data and removal requests as exact steps with placeholders for a person to run.
-6. Handles angry and abusive messages with a de-escalation guide, links duplicates and replies in the customer's
-   language or flags it.
-7. Proposes an answer bank entry the third time a question has none.
-8. Runs a checklist and hands the batch to the support lead with metrics: tickets by kind, oldest open, due in 24
-   hours and the urgent count.
-
-It never sends replies, runs scripts, changes data or asks for passwords.
-
-A triage guide, reply templates and a request preparation guide are in `skills/customer-support-agent/references/`.
+It writes drafts, tables and an answer bank. It never sends, pays or deletes.
 
 </details>
 
@@ -100,28 +110,28 @@ Setup lines for other clients are in the [MCP server README](https://github.com/
 
 ## First run
 
-On first use in a project the skill sets itself up. It reads `.crew/profile.md` (shared by every crew member) and
-`.crew/customer-support-agent.md`, or detects what it can from your project and asks at most 5 short questions with suggested
-defaults. It finds your answer bank, docs and runbooks, then asks where the deadlines table lives and who gets escalations. Skip any question, or say "reconfigure" later. No secrets are stored, only environment
-variable names.
+You get a first result from what you paste or point at, before any question. Then the skill reads `.crew/profile.md` (shared
+by every crew member) and `.crew/customer-support-agent.md` if they exist, asks at most 3 short questions with defaults and offers to
+save the answers: your own mail addresses, the refund policy if there is one and where the answer bank should live. Skip any question, or say "reconfigure" later. No secrets are
+stored, only environment variable names.
 
 ## How it works
 
-1. The skill is one folder: `skills/customer-support-agent/SKILL.md` plus 3 reference files that load only when a step needs them.
+1. The skill is one folder: `skills/customer-support-agent/SKILL.md` plus 7 reference files that load only when a step needs them.
 2. The agent loads it when a request matches the skill's description, or when it is asked for by name.
 3. It follows the written workflow step by step and asks only for what is missing.
-4. The skill is plain Markdown: no binary, no background process and no account.
+4. The skill is Markdown and one Python script (standard library, no network). No binary, no background process and no account.
 
 ## Rules it follows
 
 From `SKILL.md`, word for word:
 
-- Short, plain sentences. Explain any technical word in the same sentence.
-- Never guess. When the answer bank is silent, the draft promises a reply by the due date and the question goes to the lead word for word.
-- Never send a reply. Every reply is a draft for a person to approve.
-- Never run a script, query production or edit data in an admin panel. Write the exact steps with placeholders.
-- Never look inside a customer's private workspace. Ask the customer what they see on screen.
-- Never ask for more proof of identity than the privacy policy requires.
+- Never send a reply, pay a refund or change data. Everything is a draft with "waits for your yes".
+- Never guess. Not in an approved answer or the public docs: the draft says when they will hear and the question goes to the user.
+- Never promise a fix, a date, a refund or a feature the user has not allowed.
+- Urgent comes before drafting: data exposed, nothing works, a date by law that is close.
+- One person writes "I". Never "our team" or "a colleague" when there is none.
+- Never ask for a password, key or token. If one is pasted, tell them to replace it and keep it out of every file.
 
 </details>
 
@@ -132,23 +142,20 @@ From `SKILL.md`, word for word:
 
 The skill loads when a request looks like one of these:
 
-- "Triage these twelve emails from the support inbox."
-- "Draft answers for today's open tickets."
+- "Who in my inbox still has no answer?"
+- "Make an answer bank from my old replies."
+- "Draft answers for today's open mails."
+- "An angry customer wants a refund. Should I give it, and what do I write?"
 - "A customer wants their account deleted. Prepare it."
 - "Someone reported a security hole. What do we do first?"
 - "Turn this angry message into a proper bug report."
-- "A user asked for a copy of all data we hold on them."
 
 ## Example prompts
 
 ```text
-Triage the requests in inbox/today.md. Our deadlines table is in support/deadlines.md and the answer bank is in support/answers.md.
-
-A user wrote in asking us to delete their account and their team's workspace. Prepare it using docs/runbooks/deletion.md.
-
-Turn this customer message into a bug report we can hand to engineering.
-
-This customer is furious about a failed export and has written three times. Draft a calm reply and tell me if it should go to the lead.
+Here is my mailbox export, mail.mbox. Who still waits for me, and which answers do I keep typing? My address is the one in the sent mails.
+Here are 9 mails from today. Sort them, tell me what is urgent and draft the replies. I work alone and have no policy yet.
+This customer paid 30 for a month and could not log in for 6 days. He wants everything back. What is fair and what do I write?
 ```
 
 </details>
@@ -270,7 +277,10 @@ Installer commands change between versions. If one fails, check it against your 
 
 ```text
 skills/customer-support-agent/SKILL.md          the workflow (Agent Skills format)
-skills/customer-support-agent/references/       playbooks, templates and checklists
+skills/customer-support-agent/references/       tables, templates and the worked example
+skills/customer-support-agent/scripts/          the scripts the skill runs
+examples/                         files to try the scripts on
+tests/                            plain-assert tests (python3 tests/run_all.py)
 AGENTS.md                         the same workflow for other agents
 tools/check_repo.py               lint: leaks, ids, contact details, house style
 .claude-plugin/plugin.json        plugin manifest
@@ -289,6 +299,7 @@ CITATION.cff                      how to cite this repo
 export CHECK_BANNED_WORDS=path/to/banned-words.txt   # your own private list, one word per line, never committed
 python3 tools/check_repo.py --generic   # --generic turns off checks that only apply to video-study repos
 gitleaks detect --source .
+python3 tests/run_all.py   # the tests: standard library only
 pip install skills-ref && agentskills validate skills/customer-support-agent   # the skills-ref package installs agentskills
 ```
 

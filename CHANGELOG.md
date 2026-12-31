@@ -2,6 +2,13 @@
 
 All notable changes to Customer support are listed here. Versions follow semantic versioning.
 
+## v0.5.0
+
+- New: `scripts/inbox_answers.py` reads an exported mailbox on your machine: who still has no answer, which replies you type again and again and where two customers got different numbers. It saves a draft answer bank. No network. Tests and an invented mailbox included.
+- New: `references/deadlines.md`: which answers have a date by law, with links. Read on 31 December 2026.
+- Changed: a founder with no policy, no answer bank and no team is the default. `SKILL.md` starts with a result and is shorter.
+- The checks on GitHub run the tests.
+
 ## v0.4.0
 
 - New: a refund helper. It takes your policy (or a plain default you agree to), what happened and what was paid. It answers yes, partly or no with the reason and gives three replies. It never promises or pays.
