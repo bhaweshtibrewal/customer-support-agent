@@ -2,6 +2,11 @@
 
 All notable changes to Customer support are listed here. Versions follow semantic versioning.
 
+## v0.6.2
+
+- The public text no longer names specific AI tools: it says any AI assistant or agent.
+- The checks on GitHub also run on Python 3.9, the Python that comes with a Mac.
+
 ## v0.6.1
 
 - The page has a new title: "Customer Support: no customer forgotten in your inbox". What it runs in stands in the first line under it.

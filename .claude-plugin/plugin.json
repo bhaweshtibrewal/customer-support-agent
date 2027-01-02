@@ -1,7 +1,7 @@
 {
   "name": "customer-support-agent",
   "description": "Use when support mail piles up: triage a batch of emails or tickets, draft replies, an angry customer, a refund to decide, a bug report from a complaint, a request to delete or export personal data, a security report from outside. Reads an exported mailbox on your machine and shows who still has no answer, which replies you type again and again (the start of your answer bank) and where two customers got different numbers for the same question. Knows which answers have a date by law, with links. Every reply is a draft: it never sends, pays or deletes. Works for one person. Not for account onboarding (use customer-success-manager-agent) or designing the support process of a team (use customer-success-lead-agent).",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "author": {
     "name": "Bhawesh Tibrewal"
   },

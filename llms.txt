@@ -1,17 +1,17 @@
 # Customer Support Agent
 
-> Customer Support Agent: an AI agent skill for Claude, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot. See who still waits for your answer and get a draft for each one. Reads an exported mailbox on your machine and shows who still has no answer, which replies you type again and again (the start of your answer bank) and where two customers got different numbers for the same question. Knows which answers have a date by law, with links. Free under Apache-2.0.
+> Customer Support Agent: an AI agent skill for any AI assistant or agent. See who still waits for your answer and get a draft for each one. Reads an exported mailbox on your machine and shows who still has no answer, which replies you type again and again (the start of your answer bank) and where two customers got different numbers for the same question. Knows which answers have a date by law, with links. Free under Apache-2.0.
 
 Customer Support Agent is part of Bhawesh Tibrewal's AI Crew (https://github.com/bhaweshtibrewal/ai-agents).
 Made by Bhawesh Tibrewal. Source: https://github.com/bhaweshtibrewal/customer-support-agent. Apache-2.0. See NOTICE.
 Made by Bhawesh Tibrewal (https://github.com/bhaweshtibrewal). Help: https://www.linkedin.com/in/bhaweshtibrewal
-Licence: Apache-2.0. Version: 0.6.1. The skill file is the source of truth for the workflow.
+Licence: Apache-2.0. Version: 0.6.2. The skill file is the source of truth for the workflow.
 
 ## Use it with
 
-- Claude Code, the Claude apps and the Claude API: load `skills/customer-support-agent/SKILL.md` (Agent Skills format)
-- ChatGPT (Business, Enterprise, Healthcare and Edu) and the Gemini app: upload the skill folder as a skill
-- Codex, Antigravity, Gemini CLI, Cursor (now Grok Build), GitHub Copilot, Devin Desktop, OpenCode and goose: copy the folder into `.agents/skills/`
+- Any AI assistant or agent that loads the Agent Skills format: load `skills/customer-support-agent/SKILL.md`
+- A chat assistant that takes skill uploads: upload the skill folder as a skill
+- A coding agent or a local agent: copy the folder into `.agents/skills/`
 - Any other agent: follow `AGENTS.md`
 
 ## Docs
@@ -31,7 +31,7 @@ Licence: Apache-2.0. Version: 0.6.1. The skill file is the source of truth for t
 ## Install
 
 - Skills installer: `npx skills add bhaweshtibrewal/customer-support-agent`
-- Claude Code: `/plugin marketplace add bhaweshtibrewal/customer-support-agent` then `/plugin install customer-support-agent@customer-support-agent`
+- A plugin marketplace: `/plugin marketplace add bhaweshtibrewal/customer-support-agent` then `/plugin install customer-support-agent@customer-support-agent`
 
 ## Optional
 
