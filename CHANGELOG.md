@@ -2,6 +2,15 @@
 
 All notable changes to Customer support are listed here. Versions follow semantic versioning.
 
+## v0.6.3
+
+- Fixed: answers typed below the quoted mail, as Thunderbird does it, were dropped without a word. They are read now when nothing or only
+  a greeting stands above the quote.
+- Fixed: the line above a quote ("On Mon, 2 Dec 2026, Anna wrote:") stayed in when the mail program had broken it in two. It could show up
+  as an answer of yours with different numbers.
+- Fixed: "10 - 20 days" in one reply and "10 - 30 days" in another were not reported, because a range was taken for a phone number. The same
+  held for two different dates such as the 2nd and the 9th of a month written in numbers.
+
 ## v0.6.2
 
 - The public text no longer names specific AI tools: it says any AI assistant or agent.

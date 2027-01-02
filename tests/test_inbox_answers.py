@@ -353,3 +353,39 @@ def test_labels_of_gmail_in_other_languages():
         p = pathlib.Path(d, "a.mbox")
         p.write_text(TOP.replace("%s", "000001") + f"{raw}From: {ME}\nDate: {day(1)}\nSubject: Re\nMessage-ID: <1>\n\nYes.\n\n", encoding="utf-8")
         assert "1 from you" in run(p, "--me", ME)[1]
+
+
+# Script sweep of 2 Jan 2027
+def test_an_answer_below_the_quoted_mail_is_read():
+    cancel = "You can cancel under Settings, Plan, Cancel at any time."
+    below = ["On Monday Anna wrote:\n> A question\n> of mine\n\n" + cancel + "\n-- \nMe", "Hi Anna,\n\n> A question\n" + cancel,
+             "> Hi\n> one\n\n" + cancel + "\n\n> two long\nwrapped rest of hers\n> three\n\nBye\n\nOn 1 Dec Anna wrote:\n-----Original Message-----\nx"]
+    with tempfile.TemporaryDirectory() as d:
+        mails = [(ME, day(n + 1), "Re: x", t, f"<{n}>", "", "") for n, t in enumerate(below)]
+        code, text = run(box(d, *mails), "--me", ME)
+    assert "in 3 conversations" in text and cancel in text, text
+    assert ia.own_words(below[2]).split("\n") == ["", cancel, "", "", "Bye"], ia.own_words(below[2])
+    for top in ("mine\n> x\ntheirs", "Hi Anna,\n\nIt works now.\n\nOn Monday Anna wrote:\n> x\n\nher own list footer"):
+        assert "the" not in ia.own_words(top) and "her own" not in ia.own_words(top), top
+
+
+def test_the_line_above_a_quote_goes_when_it_is_broken_in_two():
+    for intro in ("On Mon, 2 Dec 2026 at 10:00, Anna Maria Schmidt <anna@c.example>\nwrote:", "On Mon, 2 Dec 2026 at 10:00, Anna Maria Schmidt <\nanna@c.example> wrote:",
+                  "On Monday Anna wrote:"):
+        assert ia.own_words("It works now.\n\n" + intro.replace("@", AT) + "\n\n> x\n").strip() == "It works now.", intro
+    assert ia.own_words("Plan 2 is right.\nPick it under\nthese menus:\n> x").strip() == "Plan 2 is right.\nPick it under"
+
+
+def test_a_range_and_a_date_are_numbers_of_the_answer():
+    for a, b, seen in (("We answer a refund request within 10 - 20 days.", "We answer a refund request within 10 - 30 days.", "within 10 - 30 days"),
+                       ("It costs 100 - 200 euros for a year.", "It costs 100 - 250 euros for a year.", "100 - 250"),
+                       ("The new version goes live on 2026-11-02 for all plans.", "The new version goes live on 2026-11-09 for all plans.", "2026, 11, 09: in 1")):
+        with tempfile.TemporaryDirectory() as d:
+            p = pathlib.Path(d, "r.txt")
+            p.write_text("\n---\n".join((a, a, b)), encoding="utf-8")
+            code, text = run("--text", p)
+        assert code == 1 and "DIFFERENT NUMBERS: 1" in text and seen in text, text
+    n = "1234" + "567"  # in two parts, so this file holds no phone number
+    for private in (f"+49 30 {n}", f"030 - {n}", " ".join(["4111"] * 4), f"0301-{n}", "12-34-56", "1990-05-17"):
+        assert ia.mask("call " + private) == "call [number]", private
+    assert ia.numbers(f"Call 030 - {n} or +49 30 {n}") == ()

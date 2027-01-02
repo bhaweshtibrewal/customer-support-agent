@@ -44,6 +44,8 @@ START = re.compile(r"[a-z][a-z0-9+.-]{0,15}://|www\.(?=\S)|(?<![\w.-])[\w-]+(?:\
 LINK = re.compile(rf"(?:{START.pattern})[^\s<>\")\]]*", re.I)
 SIGNS = re.compile(r"[\w.~:/?#\[\]@!$&'()*+,;=%-]{16,}", re.A)  # 16 or more signs that can stand in a link
 LONG = re.compile(r"\+?\d[\d ()/-]{5,}\d")
+RANGE = re.compile(r"\d{1,4} - \d{1,4}")
+DATE = re.compile(r"(?<![\d-])((?:19|20)\d\d)-(\d\d)-(\d\d)(?![\d-])")
 NUM = re.compile(r"\d+(?:[.,]\d+)*")
 FROM_LINE = re.compile(r"\s*(?:From|Von|De|Da|Van|Od|Fra|Från)\s*:\s")
 TAKEOUT = [re.compile(rb"From \d{5,20}@xxx "), re.compile(rb"(?i)x-gm-thrid:\s*\d"), re.compile(rb"(?i)x-gmail-labels:")]  # how each mail begins there
@@ -120,8 +122,13 @@ def random_part(m):
     return "..." + m[0][len(m[0].rstrip(".,!?:)>\"']")):] if mixed and sum(map(len, pieces)) >= 24 else m[0]
 
 
+def no_long(text, new):
+    """Without phone, card and account numbers. "10 - 20 days" and anything with fewer than 6 digits is no such number."""
+    return LONG.sub(lambda m: m[0] if RANGE.fullmatch(m[0]) or sum(c.isdigit() for c in m[0]) < 6 else new, text)
+
+
 def mask(text):
-    return LONG.sub("[number]", MAIL.sub("[address]", clean(cut_links(text))))
+    return no_long(MAIL.sub("[address]", clean(cut_links(text))), "[number]")
 
 
 def quote_head(line):
@@ -173,13 +180,33 @@ def body(msg):
     return best
 
 
-def own_words(text):
-    """The part this person typed: everything before the quoted mail and the signature mark."""
-    keep = []
-    for line in text.replace("\r", "").split("\n"):
-        if line.startswith(">") or quote_head(line):
-            while keep and (not keep[-1].strip() or keep[-1].rstrip().endswith(":")):  # "On Monday Anna wrote:"
+def drop_intro(keep):
+    """Take away the line above a quote: "On Monday Anna wrote:". Mail programs break a long one with an address and a date in two."""
+    while keep and (not keep[-1].strip() or keep[-1].rstrip().endswith(":")):
+        last = keep.pop()
+        if last.strip() and keep and keep[-1].strip() and not (len(keep) > 1 and keep[-2].strip()):
+            both = keep[-1] + last
+            if len(both) < 400 and MAIL.search(both) and re.search(r"\d", both):
                 keep.pop()
+
+
+def own_words(text):
+    """The part this person typed: everything before the quoted mail and the signature mark. When nothing or only a greeting stands
+    above the quote, the answer is what stands below it."""
+    keep, below = [], None  # below: how much was kept when the last quoted line came
+    for line in text.replace("\r", "").split("\n"):
+        if line.startswith(">"):
+            if below is None:
+                drop_intro(keep)
+                typed = [x.strip() for x in keep if x.strip()]
+                if len(typed) > 1 or typed and not (len(typed[0].split()) <= 4 and typed[0][-1] in ",!"):
+                    break
+            elif all(x.strip() for x in keep[below:]):  # the rest of a quoted line that was broken in two
+                del keep[below:]
+            below = len(keep)
+            continue
+        if quote_head(line):
+            drop_intro(keep)
             break
         if line.rstrip() == "--":
             break
@@ -208,7 +235,7 @@ def bag(sentence):
 
 
 def numbers(sentence):
-    return tuple(n for n in NUM.findall(LONG.sub("", LINK.sub("", MAIL.sub("", sentence)))) if sum(c.isdigit() for c in n) <= 7)
+    return tuple(n for n in NUM.findall(no_long(DATE.sub(r"\1, \2, \3", LINK.sub("", MAIL.sub("", sentence))), "")) if sum(c.isdigit() for c in n) <= 7)
 
 
 def groups(mails):
